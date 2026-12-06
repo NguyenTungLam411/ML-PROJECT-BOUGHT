@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Cấu hình &amp; Chạy Thuật Toán FP-Growth')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-success-subtle text-success">
+                        <i class="fas fa-project-diagram"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Thuật Toán FP-Growth (Frequent Pattern Tree - Thuần Java)</h4>
+                        <small class="text-muted">Khai phá tập phổ biến không sinh ứng viên candidate bằng cấu trúc cây nén FP-Tree</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flash alerts -->
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle fs-5 me-2 text-danger"></i>
+                    <div><span th:text="${errorMessage}"></span></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- Form cấu hình tham số FP-Growth -->
+                <div class="col-12 col-lg-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                                <i class="fas fa-sliders-h text-success"></i> Thiết Lập Tham Số Khai Phá FP-Growth
+                            </h6>
+                        </div>
+                        <div class="card-body p-4">
+                            <form th:action="@{/mining/fpgrowth/run}" method="post" th:object="${params}">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Độ Hỗ Trợ Tối Thiểu (minSupport: 0.01 - 1.0):</label>
+                                    <input type="number" step="0.01" min="0.01" max="1.0" th:field="*{minSupport}" class="form-control font-monospace" required>
+                                    <small class="text-muted" style="font-size: 0.75rem;">Ngưỡng lọc tần suất các nhánh trên cây FP-Tree.</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Độ Tin Cậy Tối Thiểu (minConfidence: 0.1 - 1.0):</label>
+                                    <input type="number" step="0.05" min="0.1" max="1.0" th:field="*{minConfidence}" class="form-control font-monospace" required>
+                                    <small class="text-muted" style="font-size: 0.75rem;">Độ tin cậy tối thiểu của luật kết hợp được sinh ra.</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Độ Nâng Tối Thiểu (minLift >= 1.0):</label>
+                                    <input type="number" step="0.1" min="0.0" th:field="*{minLift}" class="form-control font-monospace" required>
+                                    <small class="text-muted" style="font-size: 0.75rem;">Đảm bảo luật sinh ra có tính tương hỗ tích cực.</small>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label small fw-semibold">Kích Thước Tập Mục Tối Đa (maxItemsetSize):</label>
+                                    <input type="number" min="2" max="10" th:field="*{maxItemsetSize}" class="form-control font-monospace" required>
+                                    <small class="text-muted" style="font-size: 0.75rem;">Độ sâu đệ quy tối đa trên cây FP-Tree điều kiện.</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                                    <i class="fas fa-play me-1"></i> Thực Thi Khai Phá FP-Growth
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Giải thích cơ chế FP-Growth -->
+                <div class="col-12 col-lg-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                                <i class="fas fa-tree text-success"></i> Ưu Thế Của FP-Growth So Với Apriori
+                            </h6>
+                        </div>
+                        <div class="card-body p-4 small text-secondary">
+                            <h6 class="fw-bold text-dark">1. Cấu Trúc Dữ Liệu Nén FP-Tree:</h6>
+                            <p style="line-height: 1.6;">
+                                Thay vì quét cơ sở dữ liệu lặp đi lặp lại nhiều lần để đếm ứng viên như Apriori, FP-Growth chỉ quét CSDL <strong>2 lần</strong>:
+                                Lần 1 để đếm tần suất 1-itemset, và lần 2 để xây dựng toàn bộ cây tiền tố FP-Tree.
+                            </p>
+
+                            <h6 class="fw-bold text-dark mt-3">2. Cơ Chế Khai Phá Divide-and-Conquer:</h6>
+                            <p style="line-height: 1.6;">
+                                Khai phá đệ quy thông qua <em>Conditional Pattern Base</em> và <em>Conditional FP-Tree</em> từ các mục có tần suất thấp nhất
+                                duyệt lên theo danh sách liên kết Header Table.
+                            </p>
+
+                            <div class="p-3 bg-light rounded-3 border mt-3">
+                                <div class="d-flex align-items-center gap-2 text-success fw-bold mb-1">
+                                    <i class="fas fa-check-double"></i> Không Sinh Tổ Hợp Ứng Viên (No Candidate Generation):
+                                </div>
+                                <span class="text-secondary">Tránh được hiện tượng bùng nổ tổ hợp ứng viên $C_k$ khi dữ liệu đơn thuốc UCI Diabetes lớn với nhiều thuốc khác nhau.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch sử các lần chạy FP-Growth -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-history text-secondary"></i> Lịch Sử Các Lần Khai Phá FP-Growth Đã Lưu
+                    </h6>
+                    <span class="badge bg-light text-muted border" th:text="${runs != null ? #lists.size(runs) : 0} + ' lần chạy'">0 lần chạy</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tên Lần Chạy</th>
+                                <th class="text-center">minSupport</th>
+                                <th class="text-center">minConfidence</th>
+                                <th class="text-center">minLift</th>
+                                <th class="text-center">Runtime</th>
+                                <th class="text-center">Itemsets</th>
+                                <th class="text-center">Rules</th>
+                                <th class="text-center">Trạng Thái</th>
+                                <th>Thời Gian</th>
+                                <th class="text-center">Chi Tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${runs}">
+                                <td><strong class="text-dark" th:text="${r.runName}">Run 1</strong></td>
+                                <td class="text-center font-monospace" th:text="${#numbers.formatDecimal(r.minSupport * 100, 1, 0) + '%'}">10%</td>
+                                <td class="text-center font-monospace" th:text="${#numbers.formatDecimal(r.minConfidence * 100, 1, 0) + '%'}">60%</td>
+                                <td class="text-center font-monospace" th:text="${r.minLift}">1.0</td>
+                                <td class="text-center text-success font-monospace fw-semibold" th:text="${r.runtimeMs + ' ms'}">8 ms</td>
+                                <td class="text-center font-monospace" th:text="${r.frequentItemsetCount}">8</td>
+                                <td class="text-center font-monospace" th:text="${r.ruleCount}">12</td>
+                                <td class="text-center">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" th:text="${r.status}">SUCCESS</span>
+                                </td>
+                                <td class="small text-muted font-monospace" th:text="${#temporals.format(r.startTime, 'dd/MM/yyyy HH:mm')}">19/09/2026</td>
+                                <td class="text-center">
+                                    <a th:href="@{/mining/rules(runId=${r.id})}" class="btn btn-sm btn-outline-primary py-1 px-2">
+                                        <i class="fas fa-eye me-1"></i> Xem Luật
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${runs == null or runs.isEmpty()}">
+                                <td colspan="10" class="text-center text-muted py-4">Chưa có lượt chạy FP-Growth nào được lưu.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

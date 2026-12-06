@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Quản Lý Ca Khám Bệnh')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-stethoscope"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Danh Sách Ca Khám Bệnh Lâm Sàng</h4>
+                        <small class="text-muted">Quản lý các đợt khám, chẩn đoán ICD và chỉ định kê đơn thuốc</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border px-3 py-2 fs-6">
+                        <i class="fas fa-calendar-check me-1"></i> <span th:text="${visits != null ? #lists.size(visits) : 0}">0</span> ca khám
+                    </span>
+                </div>
+            </div>
+
+            <!-- Card Bảng Danh Sách Ca Khám -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-notes-medical text-primary"></i> Nhật Ký Ca Khám Điều Trị
+                    </h6>
+                    <div style="width: 280px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="visitSearchInput" class="form-control" placeholder="Tìm mã ca, bệnh nhân, ICD...">
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="visitsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;" class="text-center">#</th>
+                                <th style="width: 110px;">Mã Ca Khám</th>
+                                <th style="min-width: 150px;">Bệnh Nhân</th>
+                                <th style="min-width: 140px;">Bác Sĩ Phụ Trách</th>
+                                <th style="width: 140px;">Ngày Khám</th>
+                                <th style="min-width: 200px;">Chẩn Đoán Ban Đầu (ICD)</th>
+                                <th>Triệu Chứng</th>
+                                <th style="width: 120px;">Trạng Thái</th>
+                                <th style="width: 130px;" class="text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v, stat : ${visits}">
+                                <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border font-monospace" th:text="${v.visitCode}">VIS001</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle avatar-primary" style="width: 28px; height: 28px; font-size: 0.72rem;"
+                                             th:text="${#strings.substring(v.patient.fullName, 0, 1)}">N</div>
+                                        <div>
+                                            <strong class="text-dark d-block" th:text="${v.patient.fullName}">Nguyễn Văn A</strong>
+                                            <small class="text-muted font-monospace" th:text="${v.patient.patientCode}">PAT001</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-user-md text-info"></i>
+                                        <span class="text-dark fw-medium" th:text="${v.doctor.fullName}">BS. Tuấn</span>
+                                    </div>
+                                </td>
+                                <td class="small text-secondary font-monospace" th:text="${#temporals.format(v.visitDate, 'dd/MM/yyyy HH:mm')}">19/09/2026</td>
+                                <td>
+                                    <div class="d-flex align-items-start gap-1 p-1 px-2 rounded-2 bg-danger-subtle text-danger border border-danger-subtle small fw-semibold" style="max-width: 260px;">
+                                        <i class="fas fa-notes-medical mt-1 flex-shrink-0"></i>
+                                        <div class="badge-wrap" th:text="${v.initialDiagnosis != null ? v.initialDiagnosis.icdCode + ' - ' + v.initialDiagnosis.diseaseName : 'Chưa có chẩn đoán'}">
+                                            I20.0
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small text-secondary" th:text="${v.symptoms}">Đau ngực</td>
+                                <td>
+                                    <span th:if="${v.status == 'ACTIVE'}" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle badge-chip">
+                                        <span class="status-indicator status-pending"></span> Đang điều trị
+                                    </span>
+                                    <span th:if="${v.status == 'COMPLETED'}" class="badge bg-success-subtle text-success border border-success-subtle badge-chip">
+                                        <span class="status-indicator status-active"></span> Đã hoàn thành
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/prescriptions/create(visitId=${v.id})}" class="btn btn-sm btn-primary py-1 px-2">
+                                        <i class="fas fa-prescription me-1"></i> Kê Đơn
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script>
+    // Tìm kiếm nhanh trên bảng ca khám
+    document.getElementById('visitSearchInput')?.addEventListener('keyup', function () {
+        const val = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#visitsTable tbody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(val) ? '' : 'none';
+        });
+    });
+</script>
+
+</body>
+</html>

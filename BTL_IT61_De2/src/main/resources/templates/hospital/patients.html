@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Quản Lý Bệnh Nhân')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-user-injured"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Hồ Sơ &amp; Danh Sách Bệnh Nhân</h4>
+                        <small class="text-muted">Quản lý hồ sơ nhân khẩu học và định danh bệnh nhân trong bệnh viện</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border px-3 py-2 fs-6">
+                        <i class="fas fa-users me-1"></i> <span th:text="${patients != null ? #lists.size(patients) : 0}">0</span> bệnh nhân
+                    </span>
+                </div>
+            </div>
+
+            <!-- Card Bảng Dữ Liệu Bệnh Nhân -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-address-book text-primary"></i> Danh Sách Bệnh Nhân Đang Quản Lý
+                    </h6>
+                    <div style="width: 280px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="patientSearchInput" class="form-control" placeholder="Tìm tên, mã BN, SĐT...">
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="patientsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;" class="text-center">#</th>
+                                <th style="width: 110px;">Mã BN</th>
+                                <th>Họ Và Tên</th>
+                                <th style="width: 90px;">Giới Tính</th>
+                                <th style="width: 110px;">Ngày Sinh</th>
+                                <th>CCCD / CMND</th>
+                                <th>Số BHYT</th>
+                                <th>Số Điện Thoại</th>
+                                <th>Địa Chỉ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p, stat : ${patients}">
+                                <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary font-monospace border" th:text="${p.patientCode}">PAT001</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle avatar-primary" style="width: 30px; height: 30px; font-size: 0.75rem;"
+                                             th:text="${#strings.substring(p.fullName, 0, 1)}">N</div>
+                                        <strong class="text-dark" th:text="${p.fullName}">Nguyễn Văn A</strong>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span th:if="${p.gender == 'Nam'}" class="badge bg-info-subtle text-info border border-info-subtle">
+                                        <i class="fas fa-mars me-1"></i> Nam
+                                    </span>
+                                    <span th:if="${p.gender == 'Nữ'}" class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        <i class="fas fa-venus me-1"></i> Nữ
+                                    </span>
+                                    <span th:if="${p.gender != 'Nam' and p.gender != 'Nữ'}" class="badge bg-light text-secondary border" th:text="${p.gender}">Khác</span>
+                                </td>
+                                <td class="small text-secondary font-monospace" th:text="${p.dateOfBirth != null ? #temporals.format(p.dateOfBirth, 'dd/MM/yyyy') : '-'}">12/04/1965</td>
+                                <td class="font-monospace small text-muted" th:text="${p.identityCard}">001065012345</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border font-monospace" th:text="${p.insuranceNumber}">BHYT-001</span>
+                                </td>
+                                <td class="font-monospace small text-muted" th:text="${p.phone}">0934567890</td>
+                                <td class="small text-secondary" th:text="${p.address}">Hà Nội</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script>
+    // Tìm kiếm nhanh trên bảng bệnh nhân
+    document.getElementById('patientSearchInput')?.addEventListener('keyup', function () {
+        const val = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#patientsTable tbody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(val) ? '' : 'none';
+        });
+    });
+</script>
+
+</body>
+</html>

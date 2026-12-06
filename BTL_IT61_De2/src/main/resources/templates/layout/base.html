@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' - Hệ Thống Bệnh Viện &amp; Data Mining'">Hệ Thống Bệnh Viện &amp; Data Mining</title>
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts (Plus Jakarta Sans & JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link th:href="@{/css/custom-style.css}" rel="stylesheet">
+</head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:fragment="sidebar" class="col-md-3 col-lg-2 sidebar d-md-block p-0">
+            <div class="d-flex flex-column h-100">
+                <!-- Brand Header -->
+                <div class="brand-title d-flex align-items-center gap-3">
+                    <div class="brand-icon-box">
+                        <i class="fas fa-hospital-user"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold lh-1 text-white fs-6">MediMining</div>
+                        <small class="text-info fw-medium" style="font-size: 0.7rem; letter-spacing: 0.02em;">Hospital &amp; Data Mining</small>
+                    </div>
+                </div>
+
+                <!-- Navigation Items -->
+                <div class="sidebar-nav-container mb-auto">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/dashboard}">
+                                <i class="fas fa-chart-pie"></i>
+                                <span>Tổng quan (Dashboard)</span>
+                            </a>
+                        </li>
+
+                        <div class="sidebar-heading">
+                            <i class="fas fa-stethoscope me-1 text-primary"></i> Nghiệp vụ Lâm Sàng
+                        </div>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/patients}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Bệnh nhân</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/visits}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Ca khám bệnh</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/medicines}">
+                                <i class="fas fa-pills"></i>
+                                <span>Danh mục Thuốc</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/prescriptions/create}">
+                                <i class="fas fa-prescription-bottle-alt"></i>
+                                <span>Kê đơn thuốc (AI/DM)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/prescriptions}">
+                                <i class="fas fa-file-prescription"></i>
+                                <span>Lịch sử đơn thuốc</span>
+                            </a>
+                        </li>
+
+                        <div class="sidebar-heading">
+                            <i class="fas fa-brain me-1 text-info"></i> Data Mining (UCI Diabetes)
+                        </div>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/dataset}">
+                                <i class="fas fa-database"></i>
+                                <span>Quản lý Dataset</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/preprocess}">
+                                <i class="fas fa-filter"></i>
+                                <span>Tiền xử lý (ETL)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/transactions}">
+                                <i class="fas fa-receipt"></i>
+                                <span>Giao dịch (Transactions)</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/apriori}">
+                                <i class="fas fa-microchip"></i>
+                                <span>Khai phá Apriori</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/fpgrowth}">
+                                <i class="fas fa-project-diagram"></i>
+                                <span>Khai phá FP-Growth</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/itemsets}">
+                                <i class="fas fa-cubes"></i>
+                                <span>Frequent Itemsets</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/rules}">
+                                <i class="fas fa-network-wired"></i>
+                                <span>Association Rules</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/benchmark}">
+                                <i class="fas fa-balance-scale"></i>
+                                <span>So sánh &amp; Benchmark</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/mining/history}">
+                                <i class="fas fa-history"></i>
+                                <span>Lịch sử khai phá</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Logged in User Footer -->
+                <div class="sidebar-user-footer">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                            <div class="avatar-circle avatar-primary">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <div class="text-truncate">
+                                <div class="fw-bold text-white small lh-1 text-truncate" sec:authentication="name">User</div>
+                                <span class="badge bg-success-subtle text-success py-0 px-1 mt-1" style="font-size: 0.65rem;">
+                                    <span class="status-indicator status-active" style="width: 5px; height: 5px; margin-right: 2px;"></span> Online
+                                </span>
+                            </div>
+                        </div>
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" title="Đăng xuất khỏi hệ thống">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Body -->
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Top Navbar -->
+            <div th:fragment="topbar" class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-columns"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">
+                            <span th:text="${pageTitle}">Tiêu đề trang</span>
+                        </h4>
+                        <small class="text-muted">Hệ thống hỗ trợ lâm sàng &amp; khai phá dữ liệu y tế</small>
+                    </div>
+                </div>
+                <div class="btn-toolbar mb-2 mb-md-0 gap-2">
+                    <a th:href="@{/prescriptions/create}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-1"></i> Tạo đơn thuốc
+                    </a>
+                    <a th:href="@{/mining/benchmark}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-chart-line me-1"></i> Xem Benchmark
+                    </a>
+                </div>
+            </div>
+
+            <!-- Flash Alerts -->
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle fs-5 me-2 text-success"></i>
+                    <div><span th:text="${successMessage}"></span></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle fs-5 me-2 text-danger"></i>
+                    <div><span th:text="${errorMessage}"></span></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Scripts -->
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</div>
+
+</body>
+</html>

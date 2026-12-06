@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('So Sánh &amp; Benchmark Thuật Toán')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Thực Nghiệm Đo Lường &amp; So Sánh Thuật Toán (Apriori vs FP-Growth)</h4>
+                        <small class="text-muted">Đo lường thời gian thực thi (runtime ms), bộ nhớ RAM tiêu thụ và chỉ số Jaccard tương đương</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <a th:href="@{/mining/export/benchmark}" class="btn btn-sm btn-success" title="Tải kết quả Benchmark CSV">
+                        <i class="fas fa-file-csv me-1"></i> Xuất CSV
+                    </a>
+                </div>
+            </div>
+
+            <!-- Form cấu hình kiểm thử Benchmark -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-sliders-h text-primary"></i> Thiết Lập Môi Trường Benchmark Trên Cùng Một Bộ Dữ Liệu
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/mining/benchmark}" method="get" class="row g-3 align-items-end">
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label small fw-semibold">minSupport Kiểm Thử:</label>
+                            <input type="number" step="0.01" min="0.01" max="1.0" name="minSupport" th:value="${minSupport}" class="form-control" required>
+                            <small class="text-muted" style="font-size: 0.72rem;">VD: 0.10 = 10% ngưỡng hỗ trợ</small>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label small fw-semibold">minConfidence Kiểm Thử:</label>
+                            <input type="number" step="0.05" min="0.1" max="1.0" name="minConfidence" th:value="${minConfidence}" class="form-control" required>
+                            <small class="text-muted" style="font-size: 0.72rem;">VD: 0.60 = 60% độ tin cậy</small>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-3">
+                            <label class="form-label small fw-semibold">minLift Kiểm Thử:</label>
+                            <input type="number" step="0.1" min="0.0" name="minLift" th:value="${minLift}" class="form-control" required>
+                            <small class="text-muted" style="font-size: 0.72rem;">Lift &gt; 1.0 (quan hệ tương hỗ)</small>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-play me-1"></i> Chạy Benchmark Đơn
+                            </button>
+                        </div>
+                    </form>
+                    <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle text-info me-1"></i> Khuyến nghị: Chạy đo lường đa lượt với warm-up và lấy trung vị (median) để loại bỏ nhiễu JIT compiler.
+                        </small>
+                        <form th:action="@{/mining/benchmark/multi}" method="post" class="d-inline m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-layer-group me-1"></i> Chạy Suite Đa Ngưỡng (5%, 10%, 15%)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sàn Đấu Đối Đầu (Head-to-Head Battle Board) & Bảng Kết Quả Hiện Tại -->
+            <div class="card shadow-sm border-0 mb-4" th:if="${currentComparison != null}">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-bolt text-warning"></i> Kết Quả Đối Đầu Thực Nghiệm (Apriori vs FP-Growth)
+                    </h6>
+                    <span class="badge bg-primary-subtle text-primary border font-monospace">
+                        Dataset: <span th:text="${currentComparison.datasetName}">diabetic_data.csv</span>
+                    </span>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Hai thẻ đối đầu trực quan -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-6">
+                            <div class="benchmark-battle-card benchmark-card-apriori shadow-sm h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-danger text-white px-3 py-1 fw-bold fs-6">APRIORI</span>
+                                    <small class="text-muted">Sinh tổ hợp ứng viên $C_k$</small>
+                                </div>
+                                <div class="row g-2 mt-2 text-center">
+                                    <div class="col-4 border-end">
+                                        <div class="small text-muted">Thời Gian</div>
+                                        <div class="fs-4 fw-bold text-danger font-monospace" th:text="${currentComparison.aprioriRuntimeMs + ' ms'}">15 ms</div>
+                                    </div>
+                                    <div class="col-4 border-end">
+                                        <div class="small text-muted">Itemsets</div>
+                                        <div class="fs-4 fw-bold text-dark font-monospace" th:text="${currentComparison.aprioriItemsetCount}">8</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="small text-muted">Rules Sinh Ra</div>
+                                        <div class="fs-4 fw-bold text-dark font-monospace" th:text="${currentComparison.aprioriRuleCount}">12</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="benchmark-battle-card benchmark-card-fpgrowth shadow-sm h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-success text-white px-3 py-1 fw-bold fs-6">FP-GROWTH</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="fas fa-trophy me-1"></i> Khuyến Nghị
+                                    </span>
+                                </div>
+                                <div class="row g-2 mt-2 text-center">
+                                    <div class="col-4 border-end">
+                                        <div class="small text-muted">Thời Gian</div>
+                                        <div class="fs-4 fw-bold text-success font-monospace" th:text="${currentComparison.fpgrowthRuntimeMs + ' ms'}">8 ms</div>
+                                    </div>
+                                    <div class="col-4 border-end">
+                                        <div class="small text-muted">Itemsets</div>
+                                        <div class="fs-4 fw-bold text-dark font-monospace" th:text="${currentComparison.fpgrowthItemsetCount}">8</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="small text-muted">Rules Sinh Ra</div>
+                                        <div class="fs-4 fw-bold text-dark font-monospace" th:text="${currentComparison.fpgrowthRuleCount}">12</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng chi tiết kỹ thuật -->
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-hover align-middle text-center mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Thuật Toán</th>
+                                    <th>Transactions</th>
+                                    <th>Min Support</th>
+                                    <th>Runtime (Thời gian)</th>
+                                    <th>Frequent Itemsets</th>
+                                    <th>Rules Sinh Ra</th>
+                                    <th>Bộ Nhớ Đo Được</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold text-danger">Apriori</td>
+                                    <td class="font-monospace" th:text="${currentComparison.transactionCount}">31,049</td>
+                                    <td class="font-monospace" th:text="${#numbers.formatDecimal(currentComparison.minSupport * 100, 1, 0) + '%'}">10%</td>
+                                    <td>
+                                        <span class="badge bg-danger-subtle text-danger fs-6 px-3 py-1 font-monospace" th:text="${currentComparison.aprioriRuntimeMs + ' ms'}">15 ms</span>
+                                    </td>
+                                    <td class="font-monospace" th:text="${currentComparison.aprioriItemsetCount}">8</td>
+                                    <td class="font-monospace" th:text="${currentComparison.aprioriRuleCount}">12</td>
+                                    <td class="font-monospace" th:text="${currentComparison.aprioriMemoryMb + ' MB'}">0.5 MB</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-success">FP-Growth</td>
+                                    <td class="font-monospace" th:text="${currentComparison.transactionCount}">31,049</td>
+                                    <td class="font-monospace" th:text="${#numbers.formatDecimal(currentComparison.minSupport * 100, 1, 0) + '%'}">10%</td>
+                                    <td>
+                                        <span class="badge bg-success-subtle text-success fs-6 px-3 py-1 font-monospace" th:text="${currentComparison.fpgrowthRuntimeMs + ' ms'}">8 ms</span>
+                                    </td>
+                                    <td class="font-monospace" th:text="${currentComparison.fpgrowthItemsetCount}">8</td>
+                                    <td class="font-monospace" th:text="${currentComparison.fpgrowthRuleCount}">12</td>
+                                    <td class="font-monospace" th:text="${currentComparison.fpgrowthMemoryMb + ' MB'}">0.4 MB</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white p-3 border-top">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-check-double text-success fs-5"></i>
+                            <strong class="text-dark">Độ tương đồng tập luật (Rule Jaccard Overlap):</strong>
+                            <span class="badge bg-success fs-6 font-monospace" th:text="${currentComparison.ruleOverlapPercentage + '%'}">100%</span>
+                        </div>
+                        <div>
+                            <strong class="text-dark">Thuật toán khuyến nghị triển khai:</strong>
+                            <span class="badge bg-primary fs-6 ms-1" th:text="${currentComparison.recommendedAlgorithm}">FP-Growth</span>
+                        </div>
+                    </div>
+                    <div class="p-3 bg-light rounded-3 text-muted small border">
+                        <strong class="text-dark d-block mb-1"><i class="fas fa-microscope text-primary me-1"></i> Căn cứ khoa học &amp; Kết luận thực nghiệm:</strong>
+                        <span th:text="${currentComparison.conclusionNotes}">
+                            FP-Growth vượt trội về thời gian chạy do cấu trúc cây FP-Tree nén dữ liệu và không phải sinh tập ứng viên candidate (k-itemset)...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch sử Benchmark -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-history text-secondary"></i> Nhật Ký Các Lần Thực Nghiệm Benchmark Đã Lưu
+                    </h6>
+                    <span class="badge bg-light text-muted border" th:text="${benchmarks != null ? #lists.size(benchmarks) : 0} + ' lần chạy'">0 lần chạy</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tên Thực Nghiệm</th>
+                                <th class="text-center">Transactions</th>
+                                <th class="text-center">minSupport</th>
+                                <th class="text-center">Apriori Time</th>
+                                <th class="text-center">FP-Growth Time</th>
+                                <th class="text-center">Chênh Lệch</th>
+                                <th class="text-center">Jaccard Overlap</th>
+                                <th class="text-center">Khuyến Nghị</th>
+                                <th>Thời Gian Đo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="bm : ${benchmarks}">
+                                <td><strong class="text-dark" th:text="${bm.benchmarkName}">Benchmark 1</strong></td>
+                                <td class="text-center font-monospace" th:text="${bm.transactionCount}">31,049</td>
+                                <td class="text-center font-monospace" th:text="${#numbers.formatDecimal(bm.minSupport * 100, 1, 0) + '%'}">10%</td>
+                                <td class="text-center text-danger font-monospace fw-semibold" th:text="${bm.aprioriRuntimeMs + ' ms'}">15 ms</td>
+                                <td class="text-center text-success font-monospace fw-semibold" th:text="${bm.fpgrowthRuntimeMs + ' ms'}">8 ms</td>
+                                <td class="text-center">
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace"
+                                          th:text="${(bm.aprioriRuntimeMs - bm.fpgrowthRuntimeMs) + ' ms'}">7 ms</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" th:text="${bm.ruleOverlapPercentage + '%'}">100%</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary" th:text="${bm.recommendedAlgorithm}">FP-Growth</span>
+                                </td>
+                                <td class="small text-muted font-monospace" th:text="${#temporals.format(bm.createdAt, 'dd/MM/yyyy HH:mm')}">19/09/2026</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

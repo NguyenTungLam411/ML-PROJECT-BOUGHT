@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Chi Tiết Đơn Thuốc')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-file-prescription"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">
+                            Chi Tiết Đơn Thuốc: <span class="text-primary font-monospace" th:text="${prescription.prescriptionCode}">RX001</span>
+                        </h4>
+                        <small class="text-muted">Xem thông tin chi tiết các loại thuốc và chỉ dẫn dùng thuốc của bác sĩ</small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i> In Đơn Thuốc
+                    </button>
+                    <a th:href="@{/prescriptions}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Quay lại
+                    </a>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <!-- Tiêu đề Bệnh Viện & Tiêu Ngữ Đơn Thuốc -->
+                <div class="card-header bg-white py-3 border-bottom">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="brand-icon-box" style="width: 32px; height: 32px; font-size: 0.95rem;">
+                                    <i class="fas fa-hospital"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-dark">Bệnh Viện Đa Khoa MediMining</h6>
+                                    <small class="text-muted">Khoa Khám Bệnh &amp; Điều Trị Nội Trú</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end mt-2 mt-md-0">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 font-monospace">
+                                <i class="fas fa-check-circle me-1"></i> ĐƠN THUỐC ĐIỀU TRỊ CHÍNH THỨC
+                            </span>
+                            <div class="small text-muted mt-1 font-monospace" th:text="${'Thời gian kê: ' + #temporals.format(prescription.createdAt, 'dd/MM/yyyy HH:mm')}">19/09/2026</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- Thông tin bệnh nhân và bác sĩ -->
+                    <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+                        <div class="col-12 col-md-6 border-md-end">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="avatar-circle avatar-primary fs-5 mt-1">
+                                    <i class="fas fa-user-injured"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem;">Người bệnh:</div>
+                                    <strong class="fs-6 text-dark d-block" th:text="${prescription.visit.patient.fullName}">Nguyễn Văn Hùng</strong>
+                                    <div class="small text-muted mt-1">
+                                        <span class="badge bg-light text-secondary border font-monospace" th:text="${prescription.visit.patient.patientCode}">PAT001</span>
+                                        <span class="ms-1" th:text="${'| Giới tính: ' + prescription.visit.patient.gender}">Nam</span>
+                                    </div>
+                                    <div class="small text-muted mt-1" th:text="${'Địa chỉ: ' + prescription.visit.patient.address}">Hà Nội</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="avatar-circle avatar-accent fs-5 mt-1">
+                                    <i class="fas fa-user-md"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem;">Bác sĩ chỉ định:</div>
+                                    <strong class="fs-6 text-dark d-block" th:text="${prescription.doctor.fullName}">BS. Nguyễn Văn Tuấn</strong>
+                                    <div class="small text-muted mt-1">
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle" th:text="${prescription.doctor.specialty}">Nội Tiết</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Chẩn đoán: <strong class="text-danger" th:text="${prescription.visit.initialDiagnosis != null ? prescription.visit.initialDiagnosis.diseaseName : 'N/A'}">Bệnh tim</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng các thuốc kê trong đơn -->
+                    <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="fas fa-capsules text-primary"></i> Chỉ Định Thuốc Điều Trị Trong Đơn:
+                    </h6>
+                    <div class="table-responsive mb-4 border rounded-3">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 45px;" class="text-center">STT</th>
+                                    <th>Tên Thuốc (Biệt Dược &amp; Tên Gốc)</th>
+                                    <th style="width: 120px;">Dạng Bào Chế</th>
+                                    <th style="width: 110px;">Liều Dùng</th>
+                                    <th style="width: 150px;">Tần Suất</th>
+                                    <th style="width: 90px;" class="text-center">Số Ngày</th>
+                                    <th>Hướng Dẫn Dùng Thuốc</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="it, stat : ${prescription.items}">
+                                    <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                    <td>
+                                        <strong class="text-dark" th:text="${it.medicine.genericName}">Aspirin</strong>
+                                        <span class="text-muted small" th:text="${' (' + it.medicine.brandName + ' - ' + it.medicine.strength + ')'}">(81mg)</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-secondary border" th:text="${it.medicine.dosageForm}">Viên nén</span>
+                                    </td>
+                                    <td class="fw-medium" th:text="${it.dosage}">1 viên</td>
+                                    <td class="small" th:text="${it.frequency}">1 lần/ngày</td>
+                                    <td class="text-center font-monospace" th:text="${it.durationDays}">7</td>
+                                    <td class="small text-secondary" th:text="${it.instructions}">Uống sau ăn</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Lời dặn -->
+                    <div class="p-3 border rounded-3 bg-light" th:if="${prescription.advice != null and !#strings.isEmpty(prescription.advice)}">
+                        <h6 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                            <i class="fas fa-comment-medical text-info"></i> Lời dặn của bác sĩ &amp; Hướng dẫn chăm sóc:
+                        </h6>
+                        <p class="mb-0 text-secondary small" th:text="${prescription.advice}">Tái khám sau 7 ngày...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

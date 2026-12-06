@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Danh Mục Thuốc Bệnh Viện')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Danh Mục Thuốc Bệnh Viện (Formulary)</h4>
+                        <small class="text-muted">Bộ danh mục thuốc chuẩn hóa phục vụ điều trị và phân tích khai phá dữ liệu</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border px-3 py-2 fs-6">
+                        <i class="fas fa-capsules me-1"></i> <span th:text="${medicines != null ? #lists.size(medicines) : 0}">0</span> thuốc
+                    </span>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMedicineModal">
+                        <i class="fas fa-plus me-1"></i> Thêm Thuốc Mới
+                    </button>
+                </div>
+            </div>
+
+            <!-- Flash alerts -->
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle fs-5 me-2 text-success"></i>
+                    <div><span th:text="${successMessage}"></span></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Card Bảng Danh Mục Thuốc -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-table-list text-primary"></i> Danh Sách Thuốc Chuẩn Hóa
+                    </h6>
+                    <div style="width: 280px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="medicineSearchInput" class="form-control" placeholder="Tìm tên thuốc, biệt dược, mã...">
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="medicinesTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;" class="text-center">#</th>
+                                <th style="width: 100px;">Mã Thuốc</th>
+                                <th style="min-width: 160px;">Tên Gốc (Generic Name)</th>
+                                <th style="min-width: 150px;">Biệt Dược (Brand Name)</th>
+                                <th style="width: 130px;">Dạng Bào Chế</th>
+                                <th style="width: 100px;">Hàm Lượng</th>
+                                <th style="width: 110px;">Đường Dùng</th>
+                                <th>Tác Dụng Dược Lý / Chỉ Định</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="m, stat : ${medicines}">
+                                <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                <td>
+                                    <span class="badge bg-light text-primary border font-monospace" th:text="${m.drugCode}">MED001</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-capsules text-primary"></i>
+                                        <strong class="text-dark" th:text="${m.genericName}">Metformin</strong>
+                                    </div>
+                                </td>
+                                <td class="text-secondary" th:text="${m.brandName}">Glucophage</td>
+                                <td class="small text-muted" th:text="${m.dosageForm}">Viên nén</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border font-monospace" th:text="${m.strength}">500mg</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle badge-chip" th:text="${m.route}">Uống</span>
+                                </td>
+                                <td class="small text-secondary" th:text="${m.description}">Hạ đường huyết nhóm Biguanide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Thêm Thuốc -->
+            <div class="modal fade" id="addMedicineModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem;">
+                        <form th:action="@{/medicines/save}" method="post">
+                            <div class="modal-header border-bottom py-3">
+                                <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2">
+                                    <i class="fas fa-pills text-primary"></i> Thêm Thuốc Vào Danh Mục
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Mã Thuốc:</label>
+                                    <input type="text" name="drugCode" class="form-control" placeholder="VD: MED027" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Tên Gốc (Generic Name):</label>
+                                    <input type="text" name="genericName" class="form-control" placeholder="VD: Sitagliptin" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Tên Biệt Dược (Brand Name):</label>
+                                    <input type="text" name="brandName" class="form-control" placeholder="VD: Januvia">
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Dạng Bào Chế:</label>
+                                        <input type="text" name="dosageForm" class="form-control" placeholder="Viên nén bao phim">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Hàm Lượng:</label>
+                                        <input type="text" name="strength" class="form-control" placeholder="100mg">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Đường Dùng:</label>
+                                    <input type="text" name="route" class="form-control" placeholder="Uống / Tiêm dưới da">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Mô Tả / Tác Dụng Dược Lý:</label>
+                                    <textarea name="description" class="form-control" rows="2" placeholder="Chỉ định và cơ chế tác dụng"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-top py-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-save me-1"></i> Lưu Thuốc
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script>
+    // Tìm kiếm nhanh trên bảng thuốc
+    document.getElementById('medicineSearchInput')?.addEventListener('keyup', function () {
+        const val = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#medicinesTable tbody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(val) ? '' : 'none';
+        });
+    });
+</script>
+
+</body>
+</html>

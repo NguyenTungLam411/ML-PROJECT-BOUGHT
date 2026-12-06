@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Kê Đơn Thuốc Lâm Sàng &amp; Gợi Ý Data Mining')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Top Page Header -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-prescription-bottle-alt"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">
+                            Kê Đơn Thuốc Điều Trị &amp; Hỗ Trợ Lâm Sàng (AI/Data Mining)
+                        </h4>
+                        <small class="text-muted">
+                            Mô hình khai phá luật kết hợp đồng sử dụng thuốc từ <strong>UCI Diabetes 130-US Hospitals</strong> &amp; Cảnh báo tương tác thuốc DDI
+                        </small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <a th:href="@{/prescriptions}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-list me-1"></i> Danh Sách Đơn Thuốc
+                    </a>
+                </div>
+            </div>
+
+            <!-- Ca khám & Bệnh nhân (Hero Card with Avatar & Wrap Protection) -->
+            <div class="patient-hero-card card mb-4 border-0 shadow-sm" th:if="${selectedVisit != null}">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                            <i class="fas fa-file-medical-alt text-primary"></i> Thông Tin Bệnh Án &amp; Chẩn Đoán Ban Đầu
+                        </h6>
+                        <span class="badge bg-primary-subtle text-primary border font-monospace px-2 py-1">
+                            <i class="fas fa-qrcode me-1"></i>
+                            <span th:text="${'Mã ca khám: ' + selectedVisit.visitCode}">VIS001</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body p-3 p-md-4">
+                    <div class="row g-3 align-items-start">
+                        <!-- Cột 1: Thông tin bệnh nhân -->
+                        <div class="col-12 col-md-4">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="avatar-circle avatar-primary fs-5 mt-1">
+                                    <i class="fas fa-user-injured"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">Bệnh nhân:</div>
+                                    <strong class="fs-6 text-dark d-block" th:text="${selectedVisit.patient.fullName}">Lê Thị Thu Thảo</strong>
+                                    <div class="small text-muted mt-1">
+                                        <span class="badge bg-light text-secondary border font-monospace" th:text="${selectedVisit.patient.patientCode}">PAT001</span>
+                                        <span class="ms-1" th:text="${'| Giới tính: ' + selectedVisit.patient.gender}">Giới tính: Nữ</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cột 2: Chẩn đoán ban đầu ICD (Tự động xuống dòng - Không đè chữ) -->
+                        <div class="col-12 col-md-4">
+                            <div class="small text-muted fw-semibold text-uppercase mb-1" style="font-size: 0.72rem;">Chẩn đoán ban đầu (ICD):</div>
+                            <div class="diagnosis-chip">
+                                <i class="fas fa-notes-medical"></i>
+                                <div>
+                                    <span class="fw-bold d-block"
+                                          th:text="${selectedVisit.initialDiagnosis != null ? selectedVisit.initialDiagnosis.icdCode : 'ICD-NA'}">
+                                        250.02
+                                    </span>
+                                    <span class="small fw-medium text-secondary"
+                                          th:text="${selectedVisit.initialDiagnosis != null ? selectedVisit.initialDiagnosis.diseaseName : 'Chưa có chẩn đoán ICD'}">
+                                        Đái tháo đường type 2 không kiểm soát
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cột 3: Bác sĩ phụ trách -->
+                        <div class="col-12 col-md-4">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="avatar-circle avatar-accent fs-5 mt-1">
+                                    <i class="fas fa-user-md"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">Bác sĩ phụ trách:</div>
+                                    <strong class="fs-6 text-dark d-block" th:text="${currentDoctor != null ? currentDoctor.fullName : 'BS. Nguyễn Văn Tuấn'}">BS. Tuấn</strong>
+                                    <div class="mt-1">
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle small"
+                                              th:text="${currentDoctor != null ? currentDoctor.specialty : 'Nội Tiết &amp; Đái Tháo Đường'}">
+                                            Nội Tiết &amp; Đái Tháo Đường
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Kê Đơn Thuốc -->
+            <form th:action="@{/prescriptions/save}" method="post" id="prescriptionForm">
+                <input type="hidden" name="visitId" th:value="${selectedVisit != null ? selectedVisit.id : 1}">
+                <input type="hidden" name="doctorId" th:value="${currentDoctor != null ? currentDoctor.id : 1}">
+
+                <div class="row g-4">
+                    <!-- Cột Trái: Bảng Thuốc Trong Đơn -->
+                    <div class="col-12 col-xl-7">
+                        <div class="card shadow-sm border-0 mb-4">
+                            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                                <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                                    <i class="fas fa-capsules text-primary"></i> Danh Sách Thuốc Đã Chọn Cho Đơn
+                                </h6>
+                                <span class="badge bg-light text-muted border" id="selectedCountBadge">0 thuốc</span>
+                            </div>
+                            <div class="card-body p-3 p-md-4">
+                                <!-- Khung Thêm thuốc mới vào bảng (Drug Builder Box) -->
+                                <div class="drug-builder-box">
+                                    <div class="d-flex align-items-center gap-2 mb-3 text-secondary small fw-bold">
+                                        <i class="fas fa-plus-circle text-primary"></i> THÊM THUỐC VÀO ĐƠN ĐIỀU TRỊ
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-5">
+                                            <label class="form-label small fw-semibold">Chọn Thuốc Từ Danh Mục:</label>
+                                            <select id="medicineSelect" class="form-select">
+                                                <option value="">-- Chọn thuốc điều trị --</option>
+                                                <option th:each="m : ${medicines}"
+                                                        th:value="${m.id}"
+                                                        th:attr="data-generic=${m.genericName}"
+                                                        th:text="${m.genericName + ' (' + m.brandName + ' - ' + m.strength + ')'}">
+                                                    Metformin (Glucophage - 500mg)
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small fw-semibold">Liều dùng:</label>
+                                            <input type="text" id="inputDosage" class="form-control" value="1 viên" placeholder="VD: 1 viên, 500mg">
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label class="form-label small fw-semibold">Tần suất:</label>
+                                            <input type="text" id="inputFrequency" class="form-control" value="1 lần/ngày (sáng)" placeholder="VD: 2 lần/ngày">
+                                        </div>
+
+                                        <div class="col-4 col-md-2 mt-2">
+                                            <label class="form-label small fw-semibold">Số ngày:</label>
+                                            <input type="number" id="inputDuration" class="form-control text-center font-monospace" value="7" min="1" max="90">
+                                        </div>
+                                        <div class="col-8 col-md-7 mt-2">
+                                            <label class="form-label small fw-semibold">Cách dùng / Hướng dẫn:</label>
+                                            <input type="text" id="inputInstructions" class="form-control" value="Uống sau bữa ăn no" placeholder="VD: Uống sau bữa ăn no, không nhai">
+                                        </div>
+                                        <div class="col-12 col-md-3 mt-2 d-flex align-items-end">
+                                            <button type="button" id="addDrugBtn" class="btn btn-primary w-100">
+                                                <i class="fas fa-plus-circle me-1"></i> Thêm Thuốc
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Bảng các thuốc trong đơn (Tối ưu độ rộng cột, không bị cắt chữ) -->
+                                <div class="table-responsive border rounded-3">
+                                    <table class="table table-hover align-middle mb-0" id="prescriptionTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 45px;" class="text-center">STT</th>
+                                                <th style="min-width: 140px;">Tên Thuốc</th>
+                                                <th style="min-width: 95px;">Liều Dùng</th>
+                                                <th style="min-width: 140px;">Tần Suất</th>
+                                                <th style="width: 75px;" class="text-center">Ngày</th>
+                                                <th style="min-width: 140px;">Chỉ Dẫn</th>
+                                                <th style="width: 45px;" class="text-center">Xóa</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="prescriptionTableBody">
+                                            <tr id="emptyRow">
+                                                <td colspan="7" class="text-center text-muted py-4">
+                                                    <i class="fas fa-box-open fs-3 d-block mb-2 text-secondary opacity-50"></i>
+                                                    <span class="d-block text-secondary fw-medium">Đơn thuốc hiện tại đang trống.</span>
+                                                    <small class="text-muted">Vui lòng chọn thuốc từ danh mục phía trên và nhấn <strong>"Thêm Thuốc"</strong>.</small>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Lời dặn của bác sĩ -->
+                                <div class="mt-3">
+                                    <label class="form-label small fw-semibold text-secondary">
+                                        <i class="fas fa-comment-medical text-primary me-1"></i> Lời dặn của bác sĩ &amp; Ghi chú lâm sàng:
+                                    </label>
+                                    <textarea name="advice" class="form-control" rows="2" placeholder="VD: Tái khám sau 7 ngày, kiêng ăn ngọt, theo dõi chỉ số đường huyết mao mạch mỗi sáng..."></textarea>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-white p-3 d-flex justify-content-end gap-2 border-top">
+                                <a th:href="@{/prescriptions}" class="btn btn-outline-secondary">Hủy bỏ</a>
+                                <button type="submit" class="btn btn-success fw-semibold">
+                                    <i class="fas fa-check-circle me-1"></i> Hoàn Tất &amp; Lưu Đơn Thuốc
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cột Phải: Phân Hệ Hỗ Trợ Quyết Định Khai Phá Dữ Liệu (Clinical AI Copilot) -->
+                    <div class="col-12 col-xl-5">
+                        <div class="recommendation-panel shadow-sm mb-4">
+                            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar-circle avatar-accent" style="width: 28px; height: 28px; font-size: 0.75rem;">
+                                        <i class="fas fa-robot"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-0">
+                                        Gợi Ý Phối Hợp Thuốc 
+                                    </h6>
+                                </div>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    <i class="fas fa-brain me-1"></i> Data Mining
+                                </span>
+                            </div>
+
+                            <p class="text-muted small mb-3" style="line-height: 1.5;">
+                                Khi bạn chọn hoặc thay đổi thuốc trong đơn, thuật toán sẽ tự động truy vấn tập <strong>Association Rules</strong>
+                                khai phá từ dữ liệu bệnh viện UCI Diabetes 130-US Hospitals để tìm các thuốc thường được đồng sử dụng.
+                            </p>
+
+                            <!-- Spinner Loading -->
+                            <div id="recommendationSpinner" class="text-center py-4 d-none">
+                                <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                                <span class="small text-muted ms-2">Đang truy vấn luật kết hợp &amp; tra cứu tương tác FDA DDI...</span>
+                            </div>
+
+                            <!-- Danh sách thuốc được gợi ý -->
+                            <div id="recommendationList">
+                                <!-- JavaScript sẽ chèn các thẻ gợi ý vào đây -->
+                            </div>
+
+                            <!-- Khi chưa có gợi ý -->
+                            <div id="noRecommendationText" class="text-center text-muted py-4">
+                                <div class="d-inline-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-circle mb-2" style="width: 48px; height: 48px;">
+                                    <i class="fas fa-lightbulb fs-4"></i>
+                                </div>
+                                <span class="d-block fw-medium text-secondary">Chưa có gợi ý</span>
+                                <small class="text-muted">Thêm ít nhất 1 loại thuốc vào đơn để xem các gợi ý phối hợp từ dữ liệu lịch sử.</small>
+                            </div>
+
+                            <!-- Cảnh báo lâm sàng bắt buộc -->
+                            <div class="clinical-alert mt-3">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="fas fa-shield-alt fs-5 text-warning flex-shrink-0 mt-1"></i>
+                                    <div>
+                                        <strong>Cảnh Báo Lâm Sàng:</strong> Gợi ý này dựa trên các mẫu đồng sử dụng thuốc trong dữ liệu lịch sử và chỉ dùng để tham khảo. Quyết định kê đơn cuối cùng hoàn toàn thuộc về bác sĩ điều trị.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-muted small d-flex align-items-center gap-1" style="font-size: 0.76rem;">
+                                <i class="fas fa-database text-info"></i> Đối chiếu cảnh báo tương tác thuốc DDI từ cơ sở tri thức lâm sàng FDA / DailyMed.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+<script th:src="@{/js/prescription.js}"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Danh Sách Đơn Thuốc')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-file-prescription"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Lịch Sử &amp; Danh Sách Đơn Thuốc Điều Trị</h4>
+                        <small class="text-muted">Quản lý các đơn thuốc đã kê và xem chi tiết thuốc chỉ định</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <a th:href="@{/prescriptions/create}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-1"></i> Tạo đơn thuốc mới
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card Bảng Danh Sách Đơn Thuốc -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-receipt text-primary"></i> Danh Sách Đơn Thuốc Đã Lưu
+                    </h6>
+                    <div style="width: 280px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" id="prescriptionSearchInput" class="form-control" placeholder="Tìm mã đơn, bệnh nhân, bác sĩ...">
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="prescriptionsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;" class="text-center">#</th>
+                                <th style="width: 120px;">Mã Đơn</th>
+                                <th>Bệnh Nhân</th>
+                                <th>Bác Sĩ Kê Đơn</th>
+                                <th style="width: 130px;">Số Loại Thuốc</th>
+                                <th style="width: 130px;">Trạng Thái</th>
+                                <th style="width: 150px;">Ngày Kê Đơn</th>
+                                <th style="width: 110px;" class="text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p, stat : ${prescriptions}">
+                                <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary border font-monospace" th:text="${p.prescriptionCode}">RX001</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle avatar-primary" style="width: 28px; height: 28px; font-size: 0.72rem;"
+                                             th:text="${p.visit != null and p.visit.patient != null ? #strings.substring(p.visit.patient.fullName, 0, 1) : 'B'}">N</div>
+                                        <span class="fw-semibold text-dark" th:if="${p.visit != null and p.visit.patient != null}" th:text="${p.visit.patient.fullName}">Nguyễn Văn A</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-user-md text-info"></i>
+                                        <span class="text-secondary" th:if="${p.doctor != null}" th:text="${p.doctor.fullName}">BS. Tuấn</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-primary border badge-chip">
+                                        <i class="fas fa-pills"></i> <span th:text="${p.items != null ? p.items.size() : 0} + ' thuốc'">3 thuốc</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle badge-chip">
+                                        <span class="status-indicator status-active"></span> Đã lưu đơn
+                                    </span>
+                                </td>
+                                <td class="small text-muted font-monospace" th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy HH:mm')}">19/09/2026</td>
+                                <td class="text-center">
+                                    <a th:href="@{/prescriptions/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary py-1 px-2">
+                                        <i class="fas fa-eye me-1"></i> Chi Tiết
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${prescriptions == null or prescriptions.isEmpty()}">
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    <i class="fas fa-file-prescription fs-3 d-block mb-2 text-secondary opacity-50"></i>
+                                    <span>Chưa có đơn thuốc nào được lưu trong hệ thống.</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script>
+    // Tìm kiếm nhanh trên bảng đơn thuốc
+    document.getElementById('prescriptionSearchInput')?.addEventListener('keyup', function () {
+        const val = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('#prescriptionsTable tbody tr');
+        rows.forEach(r => {
+            const text = r.textContent.toLowerCase();
+            r.style.display = text.includes(val) ? '' : 'none';
+        });
+    });
+</script>
+
+</body>
+</html>

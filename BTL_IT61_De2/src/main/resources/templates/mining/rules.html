@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{layout/base :: head('Luật Kết Hợp (Association Rules)')}"></head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <!-- Sidebar Navigation -->
+        <nav th:replace="~{layout/base :: sidebar}"></nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-3">
+            <!-- Header Banner -->
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pb-2 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="page-title-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-network-wired"></i>
+                    </div>
+                    <div>
+                        <h4 class="h5 text-dark fw-bold mb-0">Khai Phá Luật Kết Hợp Thuốc (Association Rules)</h4>
+                        <small class="text-muted">Truy vấn, lọc và đánh giá các luật kết hợp theo chỉ số Support, Confidence, Lift</small>
+                    </div>
+                </div>
+                <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                    <a th:href="@{/mining/export/rules}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-download me-1"></i> Xuất Tất Cả Rules (CSV)
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bộ Lọc Nâng Cao Theo Yêu Cầu Đề Tài -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-filter text-primary"></i> Bộ Lọc Đánh Giá Luật (Support, Confidence, Lift &amp; Tên Thuốc)
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/mining/rules}" method="get">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Lần Chạy (Mining Run):</label>
+                                <select name="runId" class="form-select">
+                                    <option th:each="r : ${runs}"
+                                            th:value="${r.id}"
+                                            th:text="${r.algorithm + ' - ' + r.runName + ' (' + r.ruleCount + ' rules)'}"
+                                            th:selected="${r.id == selectedRunId}">Run 1</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Tìm Theo Tên Thuốc:</label>
+                                <input type="text" name="drug" th:value="${drugFilter}" class="form-control" placeholder="VD: Metformin, Glipizide...">
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-semibold">Sắp Xếp Theo:</label>
+                                <select name="sortBy" class="form-select">
+                                    <option value="CONFIDENCE_DESC" th:selected="${sortBy == 'CONFIDENCE_DESC'}">Confidence &darr; (Độ tin cậy cao nhất)</option>
+                                    <option value="SUPPORT_DESC" th:selected="${sortBy == 'SUPPORT_DESC'}">Support &darr; (Độ hỗ trợ cao nhất)</option>
+                                    <option value="LIFT_DESC" th:selected="${sortBy == 'LIFT_DESC'}">Lift &darr; (Độ tương hỗ cao nhất)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Lọc Min Support:</label>
+                                <input type="number" step="0.01" min="0.0" max="1.0" name="minSupport"
+                                       th:value="${minSupportFilter}" class="form-control" placeholder="0.0">
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Lọc Min Confidence:</label>
+                                <input type="number" step="0.05" min="0.0" max="1.0" name="minConfidence"
+                                       th:value="${minConfidenceFilter}" class="form-control" placeholder="0.0">
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Lọc Min Lift:</label>
+                                <input type="number" step="0.1" min="0.0" name="minLift"
+                                       th:value="${minLiftFilter}" class="form-control" placeholder="1.0">
+                            </div>
+
+                            <div class="col-6 col-md-3 d-flex align-items-end gap-2">
+                                <button type="submit" class="btn btn-primary flex-grow-1">
+                                    <i class="fas fa-search me-1"></i> Áp Dụng Lọc
+                                </button>
+                                <a th:if="${selectedRunId != null}" th:href="@{/mining/export/rules(runId=${selectedRunId})}" class="btn btn-success" title="Tải file CSV đợt chạy này">
+                                    <i class="fas fa-file-csv"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Bảng Danh Sách Association Rules -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="fas fa-list-check text-primary"></i> Danh Sách Luật Kết Hợp Khai Phá Được
+                    </h6>
+                    <div>
+                        <span th:if="${currentRun != null}" class="badge bg-primary-subtle text-primary border font-monospace px-3 py-1">
+                            Thuật toán: <strong th:text="${currentRun.algorithm}">APRIORI</strong> | Tổng số: <strong th:text="${rules != null ? rules.size() : 0}">0</strong> luật
+                        </span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45px;" class="text-center">#</th>
+                                <th>Tiền Đề (Antecedent: X)</th>
+                                <th class="text-center" style="width: 30px;">&rarr;</th>
+                                <th>Hệ Quả (Consequent: Y)</th>
+                                <th class="text-center">Support</th>
+                                <th class="text-center">Confidence</th>
+                                <th class="text-center">Lift</th>
+                                <th class="text-center">Thuật Toán</th>
+                                <th>Ý Nghĩa Khai Phá</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="rule, stat : ${rules}">
+                                <td class="text-center font-monospace small text-muted" th:text="${stat.count}">1</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="ant : ${#strings.arraySplit(rule.antecedent, ',')}"
+                                              class="badge bg-light text-primary border font-monospace"
+                                              th:text="${ant.trim()}">Metformin</span>
+                                    </div>
+                                </td>
+                                <td class="text-center text-muted"><i class="fas fa-arrow-right"></i></td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span th:each="csq : ${#strings.arraySplit(rule.consequent, ',')}"
+                                              class="badge bg-primary-subtle text-primary border fw-bold font-monospace"
+                                              th:text="${csq.trim()}">Insulin</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge badge-support" th:text="${#numbers.formatDecimal(rule.support * 100, 1, 1) + '%'}">15.0%</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge badge-confidence" th:text="${#numbers.formatDecimal(rule.confidence * 100, 1, 1) + '%'}">75.0%</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge badge-lift" th:text="${#numbers.formatDecimal(rule.lift, 1, 2)}">1.45</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary-subtle text-secondary font-monospace" th:text="${rule.miningRun.algorithm}">APRIORI</span>
+                                </td>
+                                <td>
+                                    <span th:if="${rule.lift > 1.0}" class="text-success small fw-semibold">
+                                        <i class="fas fa-arrow-up me-1"></i> Đồng xuất hiện tương hỗ
+                                    </span>
+                                    <span th:if="${rule.lift == 1.0}" class="text-secondary small">
+                                        Độc lập thống kê
+                                    </span>
+                                    <span th:if="${rule.lift < 1.0}" class="text-danger small">
+                                        <i class="fas fa-arrow-down me-1"></i> Nghịch chiều
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr th:if="${rules == null or rules.isEmpty()}">
+                                <td colspan="9" class="text-center text-muted py-5">
+                                    <i class="fas fa-inbox fs-3 d-block mb-2 text-secondary opacity-50"></i>
+                                    <span>Không tìm thấy luật kết hợp nào thỏa mãn bộ lọc hiện tại.</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Clinical Disclaimer -->
+            <div class="clinical-alert">
+                <i class="fas fa-info-circle me-1 fs-5 align-middle"></i>
+                <strong>Khẳng Định Đánh Giá Khoa Học &amp; Lâm Sàng:</strong>
+                Luật kết hợp chỉ phản ánh sự đồng xuất hiện / phối hợp kê đơn (co-prescription) trong dữ liệu lịch sử UCI Diabetes 130-US Hospitals,
+                <strong>không tự động chứng minh quan hệ nhân quả hay an toàn dược lý</strong>.
+                Khi kê đơn, bác sĩ cần đối chiếu thêm cảnh báo tương tác thuốc DDI hai chiều từ cơ sở dữ liệu FDA / DailyMed.
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
